@@ -1,0 +1,110 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LinkGuard</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+
+<body>
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header-left">
+      <div class="shield-icon">🛡️</div>
+      <div>
+        <div class="app-name">LinkGuard</div>
+        <div class="app-version">v1.0 · Malicious URL Protector</div>
+      </div>
+    </div>
+    <button class="settings-btn" id="settingsBtn" title="Settings">⚙️</button>
+  </header>
+
+  <!-- CURRENT URL SECTION -->
+  <section class="url-section">
+    <div class="url-bar" id="urlBar">Analyzing current page...</div>
+  </section>
+
+  <!-- RISK SCORE DISPLAY -->
+  <section class="score-section">
+    <div class="score-ring-wrap">
+      <svg class="score-ring" viewBox="0 0 120 120">
+        <circle class="ring-bg" cx="60" cy="60" r="50" />
+        <circle class="ring-fill" id="ringFill" cx="60" cy="60" r="50" stroke-dasharray="314" stroke-dashoffset="314" />
+      </svg>
+      <div class="score-center">
+        <div class="score-number" id="scoreNumber">--</div>
+        <div class="score-label">/ 100</div>
+      </div>
+    </div>
+    <div class="risk-info">
+      <div class="risk-badge" id="riskBadge">SCANNING...</div>
+      <div class="risk-summary" id="riskSummary">Analyzing URL threat indicators...</div>
+      <div class="risk-timestamp" id="riskTimestamp"></div>
+    </div>
+  </section>
+
+  <!-- FINDINGS -->
+  <section class="findings-section" id="findingsSection">
+    <div class="section-title">
+      <span>🔍 Threat Findings</span>
+      <span class="findings-count" id="findingsCount">0 checks</span>
+    </div>
+    <div class="findings-list" id="findingsList">
+      <div class="finding-placeholder">No findings yet</div>
+    </div>
+  </section>
+
+  <!-- DEEP SCAN BUTTON -->
+  <section class="actions-section">
+    <button class="deep-scan-btn" id="deepScanBtn">
+      <span class="btn-icon">🔬</span> Deep Scan (VirusTotal)
+    </button>
+    <div class="deep-scan-result" id="deepScanResult" style="display:none"></div>
+  </section>
+
+  <!-- STATS BAR -->
+  <section class="stats-bar">
+    <div class="stat">
+      <span class="stat-icon">🔒</span>
+      <div>
+        <div class="stat-num" id="todayCount">0</div>
+        <div class="stat-lbl">Scanned Today</div>
+      </div>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat">
+      <span class="stat-icon">🚫</span>
+      <div>
+        <div class="stat-num" id="threatsCount">0</div>
+        <div class="stat-lbl">Threats Blocked</div>
+      </div>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat">
+      <span class="stat-icon">📊</span>
+      <div>
+        <div class="stat-num" id="totalCount">0</div>
+        <div class="stat-lbl">Total Scans</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RECENT HISTORY -->
+  <section class="history-section">
+    <div class="section-title">
+      <span>🕐 Recent Scans</span>
+      <button class="clear-btn" id="clearHistoryBtn">Clear</button>
+    </div>
+    <div class="history-list" id="historyList">
+      <div class="finding-placeholder">No scan history</div>
+    </div>
+  </section>
+
+
+
+  <script src="popup.js"></script>
+</body>
+
+</html>

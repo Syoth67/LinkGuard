@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>LinkGuard Settings</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box
+    }
+
+    body {
+      background: #0f0f1a;
+      color: #e0e0e0;
+      font-family: Inter, sans-serif;
+      min-height: 100vh;
+      padding: 0
+    }
+
+    .container {
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 30px 20px
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 30px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid #1e1e3a
+    }
+
+    .logo {
+      font-size: 40px
+    }
+
+    .app-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: #00b4d8
+    }
+
+    .app-sub {
+      font-size: 13px;
+      color: #888;
+      margin-top: 4px
+    }
+
+    .card {
+      background: #12122a;
+      border: 1px solid #1e1e3a;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #00b4d8;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px
+    }
+
+    .form-group {
+      margin-bottom: 16px
+    }
+
+    .form-label {
+      display: block;
+      font-size: 12px;
+      color: #aaa;
+      margin-bottom: 6px;
+      font-weight: 500
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 10px 14px;
+      background: #0a0a18;
+      border: 1px solid #1e1e3a;
+      border-radius: 8px;
+      color: #e0e0e0;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.2s
+    }
+
+    .form-input:focus {
+      border-color: #00b4d8
+    }
+
+    .input-wrap {
+      position: relative
+    }
+
+    .show-btn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: #888;
+      cursor: pointer;
+      font-size: 14px
+    }
+
+    .form-hint {
+      font-size: 11px;
+      color: #666;
+      margin-top: 4px
+    }
+
+    .form-hint a {
+      color: #00b4d8;
+      text-decoration: none
+    }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid #1e1e3a0a
+    }
+
+    .toggle-row:last-child {
+      border-bottom: none
+    }
+
+    .toggle-label {
+      font-size: 13px;
+      color: #ccc
+    }
+
+    .toggle-sub {
+      font-size: 11px;
+      color: #666;
+      margin-top: 2px
+    }
+
+    .toggle {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0
+    }
+
+    .toggle input {
+      opacity: 0;
+      width: 0;
+      height: 0
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #1e1e3a;
+      border-radius: 24px;
+      cursor: pointer;
+      transition: 0.3s
+    }
+
+    .slider:before {
+      content: '';
+      position: absolute;
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background: #888;
+      border-radius: 50%;
+      transition: 0.3s
+    }
+
+    input:checked+.slider {
+      background: #00b4d8
+    }
+
+    input:checked+.slider:before {
+      transform: translateX(20px);
+      background: #fff
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      margin-top: 20px;
+      flex-wrap: wrap
+    }
+
+    .btn {
+      padding: 10px 24px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: none
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #00b4d8, #0077b6);
+      color: #fff
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 15px #00b4d840
+    }
+
+    .btn-danger {
+      background: #1e1e3a;
+      color: #CC0000;
+      border: 1px solid #CC000060
+    }
+
+    .btn-danger:hover {
+      background: #CC000020
+    }
+
+    .toast {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      padding: 12px 20px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      transition: opacity 0.3s;
+      z-index: 9999
+    }
+
+    .toast.show {
+      opacity: 1
+    }
+
+    .toast.success {
+      background: #00C851;
+      color: #fff
+    }
+
+    .toast.error {
+      background: #CC0000;
+      color: #fff
+    }
+
+    .module-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px
+    }
+
+    .module-table th {
+      background: #1e1e3a;
+      padding: 8px 12px;
+      text-align: left;
+      color: #00b4d8;
+      font-weight: 600
+    }
+
+    .module-table td {
+      padding: 8px 12px;
+      border-bottom: 1px solid #1e1e3a
+    }
+
+    .module-table tr:hover td {
+      background: #1a1a2e
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 10px;
+      font-weight: 600;
+      background: #00b4d820;
+      color: #00b4d8
+    }
+
+    .tech-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px
+    }
+
+    .chip {
+      padding: 4px 12px;
+      background: #1e1e3a;
+      border-radius: 16px;
+      font-size: 11px;
+      color: #aaa
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="logo">🛡️</div>
+      <div>
+        <div class="app-title">LinkGuard Settings</div>
+      </div>
+    </div>
+
+    <!-- API KEYS -->
+    <div class="card">
+      <div class="card-title">🔑 Threat Intelligence API Keys</div>
+      <div class="form-group">
+        <label class="form-label">VirusTotal API Key <span class="badge">90+ AV Engines</span></label>
+        <div class="input-wrap">
+          <input type="password" class="form-input" id="vtKey" placeholder="Enter your VirusTotal API key...">
+          <button class="show-btn" id="toggleVtKey" aria-label="Toggle VirusTotal key visibility">👁</button>
+        </div>
+        <div class="form-hint">Free API key at <a href="https://virustotal.com" target="_blank">virustotal.com</a> · 4
+          requests/minute · 500/day</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Google Safe Browsing API Key <span class="badge">Google's DB</span></label>
+        <div class="input-wrap">
+          <input type="password" class="form-input" id="sbKey" placeholder="Enter your Google Safe Browsing API key...">
+          <button class="show-btn" id="toggleSbKey" aria-label="Toggle Safe Browsing key visibility">👁</button>
+        </div>
+        <div class="form-hint">Free key at <a href="https://console.cloud.google.com" target="_blank">Google Cloud
+            Console</a> · Enable "Safe Browsing API" · 10,000 requests/day</div>
+      </div>
+    </div>
+
+    <!-- PROTECTION SETTINGS -->
+    <div class="card">
+      <div class="card-title">⚙️ Protection Settings</div>
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-label">Enable LinkGuard Protection</div>
+          <div class="toggle-sub">Master on/off switch</div>
+        </div>
+        <label class="toggle"><input type="checkbox" id="enabled"><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-label">Auto-Block CRITICAL Risk Sites</div>
+          <div class="toggle-sub">Show blocking page for score 71+</div>
+        </div>
+        <label class="toggle"><input type="checkbox" id="blockCritical"><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-label">Show Link Tooltips on Hover</div>
+          <div class="toggle-sub">Show quick risk indicator on suspicious links</div>
+        </div>
+        <label class="toggle"><input type="checkbox" id="showTooltips"><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-label">Desktop Notifications</div>
+          <div class="toggle-sub">Alert when HIGH or CRITICAL risk detected</div>
+        </div>
+        <label class="toggle"><input type="checkbox" id="showNotifications"><span class="slider"></span></label>
+      </div>
+    </div>
+
+    <!-- ABOUT / COURSE MAPPING -->
+    <div class="card">
+
+      <div style="margin-top:16px">
+        <div style="font-size:12px;color:#888;margin-bottom:8px">Technology Stack</div>
+        <div class="tech-chips">
+          <span class="chip">JavaScript ES6+</span><span class="chip">Chrome Extension Manifest V3</span>
+          <span class="chip">HTML5 + CSS3</span><span class="chip">VirusTotal API v3</span>
+          <span class="chip">Google Safe Browsing v4</span><span class="chip">Shadow DOM</span>
+          <span class="chip">Chrome Storage API</span><span class="chip">Web Notifications API</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" id="saveBtn">💾 Save Settings</button>
+      <button class="btn btn-danger" id="resetBtn">🔄 Reset to Defaults</button>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script src="options.js"></script>
+</body>
+
+</html>

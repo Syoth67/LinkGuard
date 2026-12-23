@@ -1,40 +1,61 @@
-﻿/**
+/**
  * LinkGuard - Popup Script
- * Displays real-time URL analysis and scan history
+ * Displays real-time multi-stage URL analysis, ML probability, RDAP telemetry & scan history
  */
+let currentTab = null;
+let currentResult = null;
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
-  // Load stats
   loadStats();
 
-  // Get active tab and analyze
-  const [tab] = await chrome.tabs.query({ active:true, currentWindow:true });
-  if (!tab?.url) { showError('No active tab URL found.'); return; }
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  currentTab = tab;
+  if (!tab?.url) {
+    showError('No active tab URL found.');
+    return;
+  }
 
   displayURL(tab.url);
 
-  // Request analysis from background
-  chrome.runtime.sendMessage({ type:'ANALYZE_URL', url: tab.url }, (result) => {
-    if (chrome.runtime.lastError || !result) { showError('Analysis failed.'); return; }
+  chrome.runtime.sendMessage({ type: 'ANALYZE_URL', url: tab.url, tabId: tab.id }, (result) => {
+    if (chrome.runtime.lastError || !result) {
+      showError('Analysis failed.');
+      return;
+    }
+    currentResult = result;
     displayResult(result);
   });
 
-  // Load history
-  chrome.runtime.sendMessage({ type:'GET_HISTORY' }, (data) => {
+  chrome.runtime.sendMessage({ type: 'GET_HISTORY' }, (data) => {
     if (data?.history) displayHistory(data.history);
-    if (data?.todayCount !== undefined) document.getElementById('todayCount').textContent = data.todayCount;
+    if (data?.todayCount !== undefined) {
+      document.getElementById('todayCount').textContent = data.todayCount;
+    }
   });
 
-  // Settings button
   document.getElementById('settingsBtn').addEventListener('click', () => {
     chrome.runtime.openOptionsPage();
   });
 
-  // Deep Scan button
-  document.getElementById('deepScanBtn').addEventListener('click', () => deepScan(tab.url));
+  document.getElementById('deepScanBtn').addEventListener('click', () => {
+    deepScan(tab.url, tab.id);
+  });
 
-  // Clear history
+  document.getElementById('trustDomainBtn').addEventListener('click', () => {
+    trustCurrentDomain(tab.url, tab.id);
+  });
+
   document.getElementById('clearHistoryBtn').addEventListener('click', () => {
-    chrome.storage.local.set({ scanHistory:[], todayCount:0 });
+    chrome.storage.local.set({ scanHistory: [], todayCount: 0 });
     document.getElementById('historyList').innerHTML = '<div class="finding-placeholder">History cleared</div>';
     document.getElementById('todayCount').textContent = '0';
   });
@@ -43,39 +64,80 @@ document.addEventListener('DOMContentLoaded', async () => {
 function displayURL(url) {
   try {
     const p = new URL(url);
-    document.getElementById('urlBar').textContent = p.hostname + p.pathname.substring(0,30);
-  } catch(e) {
+    document.getElementById('urlBar').textContent = p.hostname + p.pathname.substring(0, 35);
+    document.getElementById('urlBar').title = url;
+  } catch (e) {
     document.getElementById('urlBar').textContent = url.substring(0, 50);
   }
 }
 
 function displayResult(result) {
-  // Animate score ring
   const ring = document.getElementById('ringFill');
   const circumference = 314;
   const offset = circumference - (result.score / 100) * circumference;
   ring.style.strokeDashoffset = offset;
   ring.style.stroke = result.levelColor;
 
-  // Score number (count-up animation)
-  animateNumber('scoreNumber', 0, result.score, 800);
+  animateNumber('scoreNumber', 0, result.score, 650);
 
-  // Risk badge
   const badge = document.getElementById('riskBadge');
   badge.textContent = result.level;
   badge.className = 'risk-badge ' + result.level;
 
-  // Summary
   document.getElementById('riskSummary').textContent = result.summary;
 
-  // Timestamp
   if (result.timestamp) {
     const d = new Date(result.timestamp);
     document.getElementById('riskTimestamp').textContent = 'Scanned at ' + d.toLocaleTimeString();
   }
 
-  // Findings
+  updatePipelineStrip(result);
   displayFindings(result.findings || []);
+
+  const trustBtn = document.getElementById('trustDomainBtn');
+  if (result.internal || result.trusted) {
+    trustBtn.disabled = true;
+    trustBtn.textContent = result.trusted ? '✓ Trusted' : '—';
+  } else {
+    trustBtn.disabled = false;
+    trustBtn.textContent = '✓ Trust';
+  }
+}
+
+function updatePipelineStrip(result) {
+  const stages = result.stages || {};
+  const normEl = document.getElementById('stageNorm');
+  const cloudEl = document.getElementById('stageCloud');
+  const domEl = document.getElementById('stageDom');
+  const mlEl = document.getElementById('stageMl');
+  const telemetryEl = document.getElementById('telemetryRow');
+
+  normEl.className = 'stage-pill ' + (stages.normalization ? 'active' : '');
+  cloudEl.className = 'stage-pill ' + (stages.reputation ? 'active' : '');
+  domEl.className = 'stage-pill ' + (stages.dom || stages.heuristics ? 'active' : '');
+
+  if (result.ml) {
+    const pct = result.ml.percentage;
+    mlEl.textContent = `4. ML: ${pct}%`;
+    mlEl.className = 'stage-pill ' + (pct >= 70 ? 'danger' : pct >= 40 ? 'warn' : 'active');
+  } else {
+    mlEl.textContent = '4. ML: off';
+    mlEl.className = 'stage-pill';
+  }
+
+  const notes = [];
+  if (result.domainAge) notes.push(`Domain Age: ${result.domainAge.ageDays}d (${result.domainAge.createdDate})`);
+  if (result.dns?.ips?.length) notes.push(`DNS IP: ${result.dns.ips[0]}`);
+  if (result.finalUrl && result.finalUrl !== result.url) {
+    notes.push(`Final URL: ${result.finalUrl.slice(0, 40)}`);
+  }
+
+  if (notes.length > 0) {
+    telemetryEl.style.display = 'flex';
+    telemetryEl.textContent = notes.join(' · ');
+  } else {
+    telemetryEl.style.display = 'none';
+  }
 }
 
 function displayFindings(findings) {
@@ -89,13 +151,13 @@ function displayFindings(findings) {
     return;
   }
   list.innerHTML = realFindings.map(f => `
-    <div class="finding-item ${f.type}">
-      <span class="finding-icon">${f.type==='danger'?'🚨':f.type==='warning'?'⚠️':f.type==='safe'?'✅':'ℹ️'}</span>
+    <div class="finding-item ${escapeHtml(f.type)}">
+      <span class="finding-icon">${f.type === 'danger' ? '🚨' : f.type === 'warning' ? '⚠️' : f.type === 'safe' ? '✅' : 'ℹ️'}</span>
       <div class="finding-text">
-        ${f.text}
-        <div class="finding-module">${f.module||''}</div>
+        ${escapeHtml(f.text)}
+        <div class="finding-module">${escapeHtml(f.module || '')}</div>
       </div>
-      ${f.weight > 0 ? `<span class="finding-weight">+${f.weight}</span>` : ''}
+      ${f.weight > 0 ? `<span class="finding-weight">+${Number(f.weight)}</span>` : ''}
     </div>
   `).join('');
 }
@@ -106,23 +168,23 @@ function displayHistory(history) {
     list.innerHTML = '<div class="finding-placeholder">No scan history</div>';
     return;
   }
-  list.innerHTML = history.slice(0,8).map(item => {
+  list.innerHTML = history.slice(0, 8).map(item => {
     let hostname = item.url;
-    try { hostname = new URL(item.url).hostname; } catch(e){}
-    const time = item.timestamp ? new Date(item.timestamp).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) : '';
+    try { hostname = new URL(item.url).hostname; } catch (e) {}
+    const time = item.timestamp ? new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
     return `
       <div class="history-item">
-        <div class="history-dot" style="background:${item.levelColor || '#888'}"></div>
-        <div class="history-url" title="${item.url}">${hostname}</div>
-        <div class="history-score" style="color:${item.levelColor || '#888'}">${item.score}</div>
-        <div class="history-time">${time}</div>
+        <div class="history-dot" style="background:${escapeHtml(item.levelColor || '#888')}"></div>
+        <div class="history-url" title="${escapeHtml(item.url)}">${escapeHtml(hostname)}</div>
+        <div class="history-score" style="color:${escapeHtml(item.levelColor || '#888')}">${Number(item.score)}</div>
+        <div class="history-time">${escapeHtml(time)}</div>
       </div>
     `;
   }).join('');
 }
 
-async function loadStats() {
-  chrome.runtime.sendMessage({ type:'GET_STATS' }, (data) => {
+function loadStats() {
+  chrome.runtime.sendMessage({ type: 'GET_STATS' }, (data) => {
     if (data) {
       document.getElementById('threatsCount').textContent = data.threatsBlocked || 0;
       document.getElementById('totalCount').textContent = data.scanCount || 0;
@@ -130,29 +192,72 @@ async function loadStats() {
   });
 }
 
-async function deepScan(url) {
+function deepScan(url, tabId) {
   const btn = document.getElementById('deepScanBtn');
-  const result = document.getElementById('deepScanResult');
-  btn.textContent = '⏳ Scanning with VirusTotal...';
+  const box = document.getElementById('deepScanResult');
+  btn.textContent = '⏳ Running Cloud + VT Scan...';
   btn.classList.add('loading');
   btn.disabled = true;
-  result.style.display = 'block';
+  box.style.display = 'block';
+  box.className = 'deep-scan-result';
+  box.textContent = 'Checking RDAP, DoH DNS, redirects, Safe Browsing, and VirusTotal...';
 
-  const settings = await chrome.storage.sync.get(['vtApiKey']);
-  if (!settings.vtApiKey) {
-    result.className = 'deep-scan-result vt-nokey';
-    result.textContent = '⚠ No VirusTotal API key. Go to Settings → Add your free API key from virustotal.com';
-    btn.textContent = '🔬 Deep Scan (VirusTotal)';
+  chrome.runtime.sendMessage({ type: 'DEEP_SCAN', url, tabId }, (resp) => {
+    btn.innerHTML = '<span class="btn-icon">🔬</span> Deep Scan (Cloud + VT)';
     btn.disabled = false;
     btn.classList.remove('loading');
-    return;
+
+    if (chrome.runtime.lastError || !resp?.result) {
+      box.className = 'deep-scan-result vt-nokey';
+      box.textContent = '⚠ Deep scan could not complete for this page.';
+      return;
+    }
+
+    const r = resp.result;
+    currentResult = r;
+    displayResult(r);
+
+    const vt = r.virusTotal;
+    const sb = r.safeBrowsing;
+    const parts = [];
+
+    if (r.domainAge) parts.push(`RDAP age: ${r.domainAge.ageDays}d`);
+    if (sb) {
+      parts.push(sb.flagged ? `Safe Browsing: ${sb.threatType}` : sb.error ? `Safe Browsing: ${sb.error}` : 'Safe Browsing: Clean');
+    }
+    if (vt) {
+      if (vt.flagged) parts.push(`VirusTotal: ${vt.threatCount}/${vt.totalScans} flagged`);
+      else if (vt.pending) parts.push(vt.message);
+      else if (vt.error) parts.push(`VirusTotal: ${vt.error}`);
+      else parts.push(`VirusTotal: 0/${vt.totalScans} clean`);
+    } else if (!resp.hasVtKey) {
+      parts.push('No VirusTotal key (add in Settings for 90+ AV engines)');
+    }
+
+    if (r.score >= 46 || vt?.flagged || sb?.flagged) {
+      box.className = 'deep-scan-result vt-threat';
+    } else if (!resp.hasVtKey || vt?.error || vt?.pending) {
+      box.className = 'deep-scan-result vt-nokey';
+    } else {
+      box.className = 'deep-scan-result vt-clean';
+    }
+    box.textContent = parts.join(' · ') || 'Deep scan complete.';
+  });
+}
+
+function trustCurrentDomain(url, tabId) {
+  let domain = currentResult?.domain || '';
+  if (!domain) {
+    try { domain = new URL(url).hostname.toLowerCase(); } catch (e) {}
   }
-  // Simulate (real VT call requires background)
-  result.className = 'deep-scan-result vt-clean';
-  result.textContent = 'VirusTotal API key found. For full scan, use the VirusTotal website directly. Key saved in settings.';
-  btn.textContent = '🔬 Deep Scan (VirusTotal)';
-  btn.disabled = false;
-  btn.classList.remove('loading');
+  if (!domain) return;
+
+  chrome.runtime.sendMessage({ type: 'ADD_ALLOWLIST', domain, url, tabId }, (resp) => {
+    if (resp?.result) {
+      currentResult = resp.result;
+      displayResult(resp.result);
+    }
+  });
 }
 
 function animateNumber(id, start, end, duration) {

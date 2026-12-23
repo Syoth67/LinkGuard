@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 
 <head>
@@ -15,7 +15,7 @@
       <div class="shield-icon">🛡️</div>
       <div>
         <div class="app-name">LinkGuard</div>
-        <div class="app-version">v1.0 · Malicious URL Protector</div>
+        <div class="app-version">v2.0 · Multi-Stage URL Protector</div>
       </div>
     </div>
     <button class="settings-btn" id="settingsBtn" title="Settings">⚙️</button>
@@ -40,9 +40,20 @@
     </div>
     <div class="risk-info">
       <div class="risk-badge" id="riskBadge">SCANNING...</div>
-      <div class="risk-summary" id="riskSummary">Analyzing URL threat indicators...</div>
+      <div class="risk-summary" id="riskSummary">Analyzing multi-stage threat signals...</div>
       <div class="risk-timestamp" id="riskTimestamp"></div>
     </div>
+  </section>
+
+  <!-- PIPELINE STAGES STRIP -->
+  <section class="stages-section">
+    <div class="stage-pills" id="stagePills">
+      <span class="stage-pill" id="stageNorm">1. Norm</span>
+      <span class="stage-pill" id="stageCloud">2. Cloud/RDAP</span>
+      <span class="stage-pill" id="stageDom">3. Heur/DOM</span>
+      <span class="stage-pill" id="stageMl">4. ML: --</span>
+    </div>
+    <div class="telemetry-row" id="telemetryRow" style="display:none"></div>
   </section>
 
   <!-- FINDINGS -->
@@ -56,11 +67,16 @@
     </div>
   </section>
 
-  <!-- DEEP SCAN BUTTON -->
+  <!-- ACTIONS: DEEP SCAN & TRUST -->
   <section class="actions-section">
-    <button class="deep-scan-btn" id="deepScanBtn">
-      <span class="btn-icon">🔬</span> Deep Scan (VirusTotal)
-    </button>
+    <div class="action-row">
+      <button class="deep-scan-btn" id="deepScanBtn">
+        <span class="btn-icon">🔬</span> Deep Scan (Cloud + VT)
+      </button>
+      <button class="trust-btn" id="trustDomainBtn" title="Add domain to trusted allowlist">
+        ✓ Trust
+      </button>
+    </div>
     <div class="deep-scan-result" id="deepScanResult" style="display:none"></div>
   </section>
 
@@ -101,8 +117,6 @@
       <div class="finding-placeholder">No scan history</div>
     </div>
   </section>
-
-
 
   <script src="popup.js"></script>
 </body>

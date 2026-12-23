@@ -1,92 +1,56 @@
-﻿# 🛡️ LinkGuard — Malicious URL Protector
+# 🛡️ LinkGuard — Multi-Stage Malicious URL Protector
 
-> **Summer Internship Project 2025 | Cisco NetAcad Cybersecurity Essentials**
+> **v2.0 | Multi-Stage Link Safety Pipeline (Cisco NetAcad Cybersecurity Essentials)**
 
 ![Chrome Extension](https://img.shields.io/badge/Chrome-Extension-blue?logo=googlechrome)
 ![Manifest V3](https://img.shields.io/badge/Manifest-V3-green)
 ![Cisco NetAcad](https://img.shields.io/badge/Cisco-NetAcad-049fd9)
-![Course](https://img.shields.io/badge/Course-Cybersecurity%20Essentials-red)
 
-A Google Chrome Extension that provides **real-time protection** against phishing URLs,
-malicious links, and dangerous websites using a 4-layer threat detection system.
+A Google Chrome Extension providing **real-time multi-stage protection** against phishing URLs, IDN homographs, credential harvesting pages, and newly registered malicious domains.
 
 ---
 
-## 🎯 Project Overview
+## 🔬 Multi-Stage Detection Pipeline
 
-LinkGuard scans every URL you visit using **14 automated threat checks** and displays
-an instant risk score (0–100). For HIGH or CRITICAL risk sites, it shows a warning
-overlay blocking access until you confirm.
+LinkGuard follows the same layered funnel architecture used in commercial web-security engines:
 
-### Course Module Coverage
-
-| Module | Topic | Feature |
-|--------|-------|---------|
-| **M1** | Cybersecurity Threats & Attacks | Phishing keyword detection |
-| **M4** | Attacking What We Do | Brand impersonation, URL spoofing |
-| **M18** | Cryptography | HTTPS/SSL validation |
-| **M19** | Technologies & Protocols | Protocol & port analysis |
-| **M21** | Evaluating Alerts | Real-time risk scoring |
-| **M24** | Threat Intelligence | VirusTotal + Safe Browsing APIs |
-| **M26** | Risk Management | 5-level risk classification |
+| Stage | Name | What It Does |
+|-------|------|--------------|
+| **Stage 1** | **URL Normalization & Local Screening** | RFC 3492 Punycode decoding & IDN homograph skeleton matching (`pаypal.com` / `xn--...`), hex/dword IP normalization, `@` userinfo spoofing, open-redirect URL extraction, custom Allowlist/Blocklist |
+| **Stage 2** | **Cloud Reputation & Threat Intel** | Keyless **RDAP Domain Age** (`<7d`/`<30d`/`<90d` flags), **DNS-over-HTTPS (DoH)** rebinding & fast-flux checks, plus **Google Safe Browsing v4** and **VirusTotal v3** (with TTL caching & timeout failsafes) |
+| **Stage 3** | **Lexical & Static DOM Heuristics** | 16+ URL checks including Levenshtein/leetspeak typosquatting (`paypa1.com`), shortener unwrapping (`bit.ly`, `tinyurl.com`), plus live DOM inspection for cross-origin password forms, brand title/favicon spoofing |
+| **Stage 4** | **On-Device ML Classifier** | Zero-telemetry logistic regression model ([`mlScorer.js`](utils/mlScorer.js)) over Shannon hostname entropy, character ratios, and structural risk features producing a 0–100% phishing probability |
+| **Stage 5/6** | **Behavioral Checks & Active Shield** | Hidden cross-origin `<iframe>` & meta-refresh detection, **Full-Screen Shadow DOM Block Interstitial** for CRITICAL sites (71+), top warning banner for HIGH risk (46–70), and multi-check hover tooltips |
 
 ---
 
 ## ✨ Features
 
-- 🔍 **14 Heuristic URL Checks** — works 100% offline, no API key needed
-- 🚦 **5-Level Risk Classification** — SAFE / LOW / MEDIUM / HIGH / CRITICAL
-- 🚨 **Real-time Warning Overlay** — blocks dangerous pages with Leave/Proceed options
-- 🔬 **VirusTotal Deep Scan** — 90+ antivirus engines (optional, free API key)
-- 🌐 **Google Safe Browsing** — Google's phishing database (optional, free)
-- 🔔 **Desktop Notifications** — instant alerts for threats
-- 📊 **Scan History** — tracks last 50 URLs with risk scores
-- ⚙️ **Settings Page** — configure API keys and protection options
-- 🔗 **Link Hover Tooltips** — quick warning on suspicious links
+- 🔍 **Offline-First Heuristic & ML Engine** — Stage 1, 3, and 4 run instantly with zero network latency
+- 🌐 **Keyless Domain Age & DNS Guard** — RDAP registration age and Cloudflare DoH checks work out-of-the-box without API keys
+- 🛡️ **Live DOM Credential Guard** — Detects fake login forms submitting passwords cross-origin or over plain HTTP
+- 🚨 **Full-Screen CRITICAL Interstitial** — Blocks dangerous pages (score 71+) with Back to Safety, Trust Domain, and explicit bypass options
+- 🔬 **Working Deep Scan (VirusTotal + Cloud)** — Triggered on demand from the popup, including URL-safe Base64 lookup and automatic submission for unscanned URLs
+- 📋 **Custom Allowlist / Blocklist** — Manage trusted or blocked domains from Settings or one-click Trust buttons
+- 📊 **Pipeline Telemetry & Scan History** — Live stage indicators, ML percentage, RDAP domain age, and last 50 scans
 
 ---
 
 ## 🚀 Installation (Load in Chrome)
 
-```
-1. Download or clone this project folder
-2. Run: python generate_icons.py   (creates icon PNG files)
-3. Open Chrome → chrome://extensions/
-4. Enable "Developer Mode" (toggle, top right)
-5. Click "Load unpacked"
-6. Select the LinkGuard/ folder
-7. Extension appears in toolbar ✅
-```
+1. Clone or download this repository
+2. Run `python generate_icons.py` (only needed if regenerating icon PNGs)
+3. Open Chrome → `chrome://extensions/`
+4. Enable **Developer Mode** (top right)
+5. Click **Load unpacked** and select the `LinkGuard/` folder
 
 ---
 
-## 🔑 Optional: Add API Keys (Enhanced Detection)
+## 🔑 Optional: Threat Intelligence API Keys
 
-Go to **Settings** (⚙️ icon in popup):
-
-**VirusTotal** (free):
-1. Create account at https://virustotal.com
-2. Go to your profile → API Key
-3. Paste in Settings → Save
-
-**Google Safe Browsing** (free):
-1. Go to https://console.cloud.google.com
-2. Create project → Enable "Safe Browsing API"
-3. APIs & Services → Credentials → Create API Key
-4. Paste in Settings → Save
-
----
-
-## 🧪 Test the Extension
-
-Try these URLs to see LinkGuard in action:
-
-| URL | Expected Result |
-|-----|----------------|
-| `https://google.com` | ✅ SAFE |
-| `http://example.com` | 🟡 LOW (HTTP) |
-| `http://paypal-verify.tk/login` | 🚨 CRITICAL |
-| `https://192.168.1.1/admin` | 🔴 HIGH (IP) |
+Open **Settings** (⚙️ in the popup) to configure optional keys:
+- **VirusTotal API v3** (`virustotal.com`) — 90+ AV engines during Deep Scan
+- **Google Safe Browsing API v4** (`console.cloud.google.com`) — Real-time URL threat lookups
 
 ---
 
@@ -95,37 +59,21 @@ Try these URLs to see LinkGuard in action:
 ```
 LinkGuard/
 ├── manifest.json         Chrome Extension config (Manifest V3)
-├── background.js         Service worker (URL scanning + badge)
-├── content.js            Warning overlay + link tooltips
-├── content.css           Content styles
+├── background.js         Multi-stage pipeline orchestrator & badge/history worker
+├── content.js            DOM credential/brand guard, Shadow DOM shield & hover tooltips
+├── content.css           Content script base file
 ├── utils/
-│   ├── urlAnalyzer.js    14-check heuristic engine (core)
-│   └── apiHandler.js     VirusTotal + Safe Browsing integration
+│   ├── urlAnalyzer.js    Stage 1 & 3 engine (Punycode, typosquatting, heuristics, signal merger)
+│   ├── mlScorer.js       Stage 4 on-device logistic regression ML classifier
+│   └── apiHandler.js     Stage 2 cloud intel (RDAP, DoH DNS, Safe Browsing, VirusTotal, redirects)
 ├── popup/
-│   ├── popup.html        Extension popup UI
-│   ├── popup.js          Risk display + animations
+│   ├── popup.html        Popup UI with pipeline stage strip
+│   ├── popup.js          Real-time score, Deep Scan, Trust Domain & history
 │   └── popup.css         Dark theme styles
 ├── options/
-│   ├── options.html      Settings page
-│   └── options.js        Settings management
-├── icons/                Extension icons (16/48/128px)
+│   ├── options.html      Pipeline settings, API keys & Allowlist/Blocklist UI
+│   └── options.js        Settings persistence
+├── tests/
+│   └── run_tests.js      Automated test suite for all pipeline stages
 └── generate_icons.py     Icon generator script
 ```
-
----
-
-## 🛠️ Technology Stack
-
-- **JavaScript (ES6+)** — Extension logic
-- **Chrome Extension Manifest V3** — Service workers, declarative APIs
-- **HTML5 + CSS3** — Popup & options UI with dark theme
-- **Shadow DOM** — Warning overlay (CSS isolation)
-- **Chrome Storage API** — Settings & scan history persistence
-- **VirusTotal API v3** — 90+ antivirus engine scanning
-- **Google Safe Browsing API v4** — Phishing URL database
-- **Python + Pillow** — Icon generation
-
----
-
-*Built as a Summer Internship Project demonstrating practical application of
-Cisco NetAcad Cybersecurity Essentials curriculum (CCST aligned) | 2025*

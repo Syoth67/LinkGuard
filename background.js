@@ -492,7 +492,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     }
 
     if (message.type === 'ADD_ALLOWLIST') {
-      const domain = String(message.domain || '').trim().toLowerCase();
+      let domain = String(message.domain || '').trim().toLowerCase();
+      if ((domain === 'github.io' || domain === 'githubusercontent.com') && message.url) {
+        try { domain = new URL(message.url).hostname.toLowerCase(); } catch (e) {}
+      }
       if (domain) {
         const nextList = Array.from(new Set([...(settings.allowlist || []), domain]));
         await chrome.storage.sync.set({ allowlist: nextList });

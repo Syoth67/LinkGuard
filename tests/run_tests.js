@@ -37,10 +37,23 @@
 
     // ── Stage 1: Normalization, IDN Homographs, IPs, Lists ───────────────────
     await test('Safe well-known URLs score SAFE (0)', () => {
-      for (const u of ['https://www.google.com', 'https://github.com/Syoth67/LinkGuard', 'https://www.netacad.com', 'https://google.co.in/search?q=security']) {
+      for (const u of [
+        'https://www.google.com',
+        'https://github.com/Syoth67/LinkGuard',
+        'https://docs.github.io/en/pages',
+        'https://github.blog/news/security-update/',
+        'https://www.githubstatus.com',
+        'https://www.netacad.com',
+        'https://google.co.in/search?q=security'
+      ]) {
         const res = _URLAnalyzer.analyze(u);
         assert(res.score === 0 && res.level === 'SAFE', `Expected SAFE for ${u}, got ${res.level} (${res.score})`);
       }
+    });
+
+    await test('GitHub Pages shared hosting still catches third-party brand phishing subdomains', () => {
+      const phish = _URLAnalyzer.analyze('https://paypal-login.github.io/signin');
+      assert(phish.findings.some(f => f.code === 'BRAND_IMPERSONATION') && phish.score >= 71, `Expected CRITICAL for paypal-login.github.io, got ${phish.score}`);
     });
 
     await test('Registrable domain extraction handles multi-part ccTLDs', () => {
